@@ -47,6 +47,9 @@ class Settings:
     user_agent: str = field(default_factory=lambda: _env("NUVIA_USER_AGENT", "nuvia-ufv-sin323 (contato: preencher@email)"))
     # Bomba real: vazão medida (mm/min sobre a área irrigada). Vazio = igual à do modelo.
     vazao_real_mm_min: str = field(default_factory=lambda: _env("NUVIA_VAZAO_REAL_MM_MIN", ""))
+    # Token da API (header X-API-Key) exigido nos endpoints que mudam o estado: modo, manual/irrigar, emergencia.
+    # Vazio é aceito só em modo virtual; em modo hardware a API se recusa a subir sem token.
+    api_token: str = field(default_factory=lambda: _env("NUVIA_API_TOKEN", ""))
     # Segurança extra (além do YAML)
     max_min_dia: float = field(default_factory=lambda: float(_env("NUVIA_MAX_MIN_DIA", "60")))
     leitura_timeout_s: int = field(default_factory=lambda: int(_env("NUVIA_LEITURA_TIMEOUT_S", "7200")))

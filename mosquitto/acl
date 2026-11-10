@@ -1,3 +1,4 @@
+# Gerado por scripts/gerar_acl.py para o prefixo 'nuvia'. Não edite à mão: rode o script de novo.
 # backend: lê leituras/status, escreve comandos/emergência
 user backend
 topic read nuvia/+/leitura

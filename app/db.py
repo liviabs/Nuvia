@@ -1,6 +1,7 @@
 """Banco SQLite (SQLAlchemy 2.0): leituras, decisões (com motivo), comandos, eventos e estado."""
 from __future__ import annotations
 from datetime import datetime
+from pathlib import Path
 from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -75,6 +76,9 @@ class EstadoCampo(Base):
 
 
 def criar_sessionmaker(url: str):
+    if url.startswith("sqlite:///") and ":memory:" not in url:
+        # garante a pasta do arquivo (data/ some em clone novo do git: pasta vazia não é versionada)
+        Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {})
     Base.metadata.create_all(engine)
     return sessionmaker(engine, expire_on_commit=False)

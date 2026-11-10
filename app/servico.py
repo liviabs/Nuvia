@@ -121,11 +121,22 @@ class Servico:
             solo_min_valido=self.s.pm * 100 - 5, solo_max_valido=self.s.cc * 100 + 10)
 
     # ---------- entrada: leitura ----------
+    def _buscar_clima(self, ts: datetime) -> tuple[dict | None, str | None]:
+        """Consulta o clima (pode demorar: rede). Fica FORA do lock para não travar emergência/manual."""
+        try:
+            return self.clima.obter(ts), None
+        except Exception as e:
+            return None, type(e).__name__
+
     def on_leitura(self, p: dict) -> dict | None:
+        ts = parse_ts(p.get("ts"))
+        solo = p.get("solo_pct")
+        clima_pre = None
+        if seguranca.sensor_plausivel(solo, bool(p.get("sensor_ok", True)) and solo is not None,
+                                      self.s.pm * 100 - 5, self.s.cc * 100 + 10):
+            clima_pre = self._buscar_clima(ts)  # antes do lock; o cache do ClimaAPI evita chamadas repetidas
         with self.lock, self.Session() as db:
             campo = p.get("campo") or self.s.campo
-            ts = parse_ts(p.get("ts"))
-            solo = p.get("solo_pct")
             lt = Leitura(campo=campo, ts=ts, recebido_em=agora_utc(), solo_pct=solo, solo_raw=p.get("solo_raw"),
                          temp_c=p.get("temp_c"), umid_ar_pct=p.get("umid_ar_pct"), bomba=bool(p.get("bomba", False)),
                          sensor_ok=bool(p.get("sensor_ok", True)) and solo is not None, origem=p.get("origem", "esp32"))
@@ -136,15 +147,26 @@ class Servico:
             est.online = True
             db.flush()
             # decide no máximo 1x por hora (o modelo foi treinado com passo horário)
-            if est.ultima_decisao_ts is not None and est.ultima_decisao_ts.replace(minute=0, second=0, microsecond=0) >= ts.replace(minute=0, second=0, microsecond=0):
+            hora = ts.replace(minute=0, second=0, microsecond=0)
+            if est.ultima_decisao_ts is not None and est.ultima_decisao_ts.replace(minute=0, second=0, microsecond=0) >= hora:
                 db.commit()
                 return None
-            est.ultima_decisao_ts = ts
-            resultado = self._decidir_e_agir(db, lt, est)
+            plausivel = seguranca.sensor_plausivel(lt.solo_pct, lt.sensor_ok, self.s.pm * 100 - 5, self.s.cc * 100 + 10)
+            if not plausivel:
+                # Leitura ruim NÃO consome a hora: a próxima leitura boa ainda pode decidir.
+                # Registra a decisão "sensor_invalido" só uma vez por hora, para não poluir o painel.
+                ja = db.scalars(select(Decisao).where(Decisao.campo == campo, Decisao.ts >= hora,
+                                                      Decisao.bloqueio == "sensor_invalido").limit(1)).first()
+                if ja is not None:
+                    db.commit()
+                    return None
+            else:
+                est.ultima_decisao_ts = ts
+            resultado = self._decidir_e_agir(db, lt, est, clima_pre)
             db.commit()
             return resultado
 
-    def _decidir_e_agir(self, db, lt: Leitura, est: EstadoCampo) -> dict:
+    def _decidir_e_agir(self, db, lt: Leitura, est: EstadoCampo, clima_pre=None) -> dict:
         campo, ts = lt.campo, lt.ts
         plausivel = seguranca.sensor_plausivel(lt.solo_pct, lt.sensor_ok, self.s.pm * 100 - 5, self.s.cc * 100 + 10)
         if not plausivel:
@@ -154,11 +176,9 @@ class Servico:
                         motivo="Não irrigar — sensor de solo inválido ou fora de faixa; sem decisão automática até normalizar.")
             db.add(d)
             return {"decisao": d.motivo}
-        clima = None
-        try:
-            clima = self.clima.obter(ts)
-        except Exception as e:
-            self._evento(db, campo, ts, "clima_erro", type(e).__name__)
+        clima, erro_clima = clima_pre if clima_pre is not None else self._buscar_clima(ts)
+        if erro_clima:
+            self._evento(db, campo, ts, "clima_erro", erro_clima)
         if clima is None:
             self._evento(db, campo, ts, "clima_indisponivel", "usando regra de limiar")
         elif clima.get("previsao_chuva_6h_mm") is None:
@@ -256,6 +276,14 @@ class Servico:
         with self.lock, self.Session() as db:
             ts = self._ultimo_ts(db, campo)
             u = db.scalars(select(Leitura).where(Leitura.campo == campo).order_by(Leitura.id.desc()).limit(1)).first()
+            if not self._estado(db, campo).online:
+                # mesma regra do automático: dispositivo offline não recebe comando (vale a regra local do firmware)
+                self._evento(db, campo, ts, "manual_bloqueado", "dispositivo_offline")
+                db.add(Decisao(campo=campo, ts=ts, origem="manual", irrigar_modelo=False, minutos_final=0, executada=False,
+                               bloqueio="dispositivo_offline",
+                               motivo=f"Irrigação manual de {minutos:.1f} min bloqueada: dispositivo offline."))
+                db.commit()
+                return {"enviado": False, "bloqueio": "dispositivo_offline"}
             ctx = self._ctx(db, campo, ts, u.solo_pct if u else None, u.sensor_ok if u else True, u.bomba if u else False)
             permitido, bloq = seguranca.aplicar(minutos, ctx, manual=True)
             if permitido <= 0:

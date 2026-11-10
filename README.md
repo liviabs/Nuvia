@@ -35,9 +35,15 @@ python -m device.dispositivo_virtual --seg-por-hora 0.25       # 90 dias em ~9 m
 # cenários difíceis (horas simuladas): --falha-sensor 240:290 --offline 500:540
 # começar perto de uma irrigação:      --inicio-hora 900 --umidade-inicial 0.65
 ```
-Testes: `python -m pytest -q tests` (26 testes; o de integração com o modelo real leva ~1 min).
+Testes: `python -m pytest -q tests` (54 testes; o de integração com o modelo real leva ~1 min).
 
-**Hardware real:** (1) `mosquitto_passwd` para `backend` e `esp32`; (2) `NUVIA_MODO=hardware` e o compose
+**Sem Docker, um comando (plano B):** `python -m scripts.iniciar --dispositivo` sobe Mosquitto (se estiver instalado) + API + dispositivo virtual.
+`--demo` força clima do CSV (100% offline) e faz backup do banco antes; `--sem-broker` usa um broker que já existe.
+
+**Banco (plano B):** `python -m scripts.banco backup` (rode antes da demo) · `restaurar` (volta o último backup) ·
+`exemplo --dias 7` (recria o banco com dados de exemplo; o evento `dados_exemplo` marca que NÃO vêm do modelo v2).
+
+**Hardware real:** (0) defina `NUVIA_API_TOKEN` (obrigatório: sem ele a API não sobe em `hardware`); (1) `mosquitto_passwd` para `backend` e `esp32` e `python -m scripts.gerar_acl` (gera o ACL para o `NUVIA_PREFIXO` escolhido; refaça se mudar o prefixo); (2) `NUVIA_MODO=hardware` e o compose
 `docker-compose.hardware.yml`; (3) medir a vazão e definir `NUVIA_VAZAO_REAL_MM_MIN`; (4) rodar `python -m app.clima`
 para pré-baixar a previsão; (5) o firmware calibra `solo_raw → solo_pct` (valor no ar e na água).
 
@@ -48,10 +54,16 @@ para pré-baixar a previsão; (5) o firmware calibra `solo_raw → solo_pct` (va
 - Sensor inválido/fora de faixa: sem decisão automática + evento `sensor_invalido`.
 - Veto agronômico: solo ≥ capacidade de campo − 1 p.p. não irriga mesmo se o modelo pedir.
 - Modelo ou clima indisponível → regra de limiar (`origem:"limiar"`); sem previsão → modelo reserva.
-- Modo manual: IA decide e registra, mas não executa. Dispositivo offline: nenhum comando é enviado.
+- Modo manual: IA decide e registra, mas não executa. Dispositivo offline: nenhum comando é enviado (vale também para a irrigação manual do painel).
+- Leitura com sensor inválido não consome a hora: a próxima leitura boa da mesma hora ainda decide (a decisão `sensor_invalido` é registrada 1x por hora).
+- A consulta de clima (rede) roda fora do lock: uma previsão lenta não atrasa emergência, manual nem modo.
 - Cada decisão guarda `motivo` em texto, as features usadas e o bloqueio (se houve).
 
 ## Endpoints para a Anne
+
+**Token:** `POST .../modo`, `POST .../manual/irrigar` e `POST .../emergencia` exigem o header `X-API-Key: <NUVIA_API_TOKEN>` quando o token está definido
+(401 se faltar ou estiver errado). Os `GET` e a exportação CSV continuam abertos ao painel. Em modo `virtual` sem token tudo é aceito.
+`GET /api/config` informa `api_exige_token`. O painel deve ler o token de variável de ambiente, nunca deixar no código nem no repositório (o Wokwi público expõe o código).
 
 `GET /api/campos/{campo}/estado | leituras | decisoes | irrigacoes | eventos` ·
 `POST .../modo {"modo":"auto|manual"}` · `POST .../manual/irrigar {"minutos":10}` · `POST .../emergencia {"ativa":true}` ·
@@ -66,6 +78,11 @@ para pré-baixar a previsão; (5) o firmware calibra `solo_raw → solo_pct` (va
 - **MAE da v2 ≈ 0,10 min** é quase perfeito porque o alvo é uma função determinística da depleção; não prova qualidade em campo.
 - **scikit-learn**: modelos salvos na 1.8.0; `requirements.txt` fixa essa versão.
 - Previsão do treino é simulada sobre ERA5; a de produção é Open-Meteo/MET, com erro de natureza diferente. Declarar no pôster.
+
+## Limitação conhecida: fallback MET Norway
+
+A MET só traz previsão futura: sem radiação (o decisor cai na regra de limiar, não no modelo reserva) e sem chuva passada (`chuva_acum_24h_mm`
+sai subestimada). Serve como segurança, não como substituta do Open-Meteo. Troque `NUVIA_USER_AGENT` (padrão tem placeholder) antes de usá-la.
 
 ## Plano B (resumo)
 

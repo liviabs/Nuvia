@@ -4,12 +4,13 @@ Subir:  uvicorn app.main:app --host 0.0.0.0 --port 8000
 """
 from __future__ import annotations
 import csv
+import hmac
 import io
 import threading
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -48,7 +49,17 @@ class EmergenciaIn(BaseModel):
 
 def criar_app(settings: Settings | None = None, servico: Servico | None = None, usar_mqtt: bool = True) -> FastAPI:
     s = settings or get_settings()
+    if s.modo == "hardware" and not s.api_token:
+        raise RuntimeError("NUVIA_API_TOKEN é obrigatório em modo hardware (protege manual, modo e emergência).")
     Session = criar_sessionmaker(s.db_url)
+
+    def exigir_token(x_api_key: str | None = Header(default=None)) -> None:
+        """Protege os endpoints que acionam a bomba/mudam o estado. Leitura (GET) continua aberta ao painel."""
+        if not s.api_token:
+            return  # modo virtual sem token configurado
+        if x_api_key is None or not hmac.compare_digest(x_api_key.encode(), s.api_token.encode()):
+            raise HTTPException(401, "token inválido ou ausente (header X-API-Key)")
+
     mq: Mqtt | None = None
     if servico is None:
         ref: dict = {}
@@ -93,7 +104,7 @@ def criar_app(settings: Settings | None = None, servico: Servico | None = None, 
         """Parâmetros que o painel e o firmware devem usar (fonte: YAML da parte A)."""
         return {"campo": s.campo, "modo": s.modo, "prefixo_mqtt": s.prefixo, "limiar_solo_pct": round(s.limiar_solo_pct, 2),
                 "tempo_max_bomba_min": s.tempo_max_bomba_min, "intervalo_min_h": s.intervalo_min_h,
-                "max_min_dia": s.max_min_dia, "cc_pct": s.cc * 100, "pm_pct": s.pm * 100,
+                "max_min_dia": s.max_min_dia, "api_exige_token": bool(s.api_token), "cc_pct": s.cc * 100, "pm_pct": s.pm * 100,
                 "vazao_modelo_mm_min": s.vazao_modelo_mm_min, "fator_vazao": s.fator_vazao}
 
     @app.get("/api/campos/{campo}/estado")
@@ -127,16 +138,16 @@ def criar_app(settings: Settings | None = None, servico: Servico | None = None, 
     def eventos(campo: str, limite: int = Query(100, le=2000)):
         return listar(Evento, campo, limite)
 
-    @app.post("/api/campos/{campo}/modo")
+    @app.post("/api/campos/{campo}/modo", dependencies=[Depends(exigir_token)])
     def modo(campo: str, b: ModoIn):
         servico.set_modo(campo, b.modo)
         return {"modo": b.modo}
 
-    @app.post("/api/campos/{campo}/manual/irrigar")
+    @app.post("/api/campos/{campo}/manual/irrigar", dependencies=[Depends(exigir_token)])
     def manual(campo: str, b: ManualIn):
         return servico.irrigar_manual(campo, b.minutos)
 
-    @app.post("/api/campos/{campo}/emergencia")
+    @app.post("/api/campos/{campo}/emergencia", dependencies=[Depends(exigir_token)])
     def emergencia(campo: str, b: EmergenciaIn):
         servico.set_emergencia(campo, b.ativa)
         return {"emergencia": b.ativa}

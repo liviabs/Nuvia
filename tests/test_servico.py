@@ -169,3 +169,38 @@ def test_fator_de_vazao_ajusta_minutos(tmp_path):
     sv.on_status({"online": True}, "campo01")
     sv.on_leitura(leitura(10))
     assert pub[0]["minutos"] == 20.0
+
+
+def test_leitura_ruim_nao_consome_a_hora(tmp_path):
+    """Sensor falhando às 10:00 não impede a leitura boa das 10:10 de decidir."""
+    s, sv, pub = fabrica(tmp_path)
+    sv.on_status({"online": True}, "campo01")
+    ruim = leitura(10, solo=None, sensor_ok=False)
+    sv.on_leitura(ruim)
+    ruim2 = dict(ruim, ts=datetime(2026, 3, 1, 10, 5).isoformat())
+    sv.on_leitura(ruim2)  # segunda leitura ruim na mesma hora: sem decisão duplicada
+    boa = dict(leitura(10, solo=17.0), ts=datetime(2026, 3, 1, 10, 10).isoformat())
+    sv.on_leitura(boa)
+    assert len(pub) == 1 and pub[0][1]["acao"] == "ligar"
+    with sv.Session() as db:
+        inval = db.scalars(select(Decisao).where(Decisao.bloqueio == "sensor_invalido")).all()
+        assert len(inval) == 1
+        assert db.scalars(select(Decisao).where(Decisao.executada == True)).one()  # noqa: E712
+
+
+def test_manual_com_dispositivo_offline_nao_envia(tmp_path):
+    s, sv, pub = fabrica(tmp_path)
+    sv.on_status({"online": True}, "campo01")
+    sv.on_leitura(leitura(8, solo=25.0))
+    sv.on_status({"online": False}, "campo01")  # LWT
+    r = sv.irrigar_manual("campo01", 10)
+    assert r == {"enviado": False, "bloqueio": "dispositivo_offline"}
+    assert pub == []
+    sv.on_status({"online": True}, "campo01")
+    assert sv.irrigar_manual("campo01", 10)["enviado"] is True
+
+
+def test_cria_pasta_do_banco_se_nao_existir(tmp_path):
+    destino = tmp_path / "nao" / "existe" / "nuvia.db"
+    criar_sessionmaker(f"sqlite:///{destino}")
+    assert destino.exists()

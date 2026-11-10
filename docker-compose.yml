@@ -19,6 +19,7 @@ services:
       MQTT_USER: ${MQTT_USER:-}
       MQTT_SENHA: ${MQTT_SENHA:-}
       NUVIA_PREFIXO: ${NUVIA_PREFIXO:-nuvia}
+      NUVIA_API_TOKEN: ${NUVIA_API_TOKEN:-}
       NUVIA_VAZAO_REAL_MM_MIN: ${NUVIA_VAZAO_REAL_MM_MIN:-}
       NUVIA_DB: sqlite:////app/data/nuvia.db
     volumes: ["./data:/app/data"]
