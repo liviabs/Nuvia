@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+data/*.db
+data/previsao_cache.json
+mosquitto/passwd

@@ -1,0 +1,11 @@
+# Sobrescreve o básico para o ESP32 real: broker com senha/ACL e clima pela API.
+services:
+  mosquitto:
+    volumes:
+      - ./mosquitto/mosquitto.hardware.conf:/mosquitto/config/mosquitto.conf
+      - ./mosquitto/passwd:/mosquitto/config/passwd
+      - ./mosquitto/acl:/mosquitto/config/acl
+      - mosq-data:/mosquitto/data
+  api:
+    environment:
+      NUVIA_MODO: hardware

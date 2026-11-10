@@ -1,0 +1,46 @@
+{
+  "versao": "Random Forest Regressor v2",
+  "alvo": "alvo_minutos_v2",
+  "definicao_alvo": "min(deplecao_mm_antes / vazao_bomba_mm_por_min, tempo_max_bomba_min)",
+  "vazao_simulada_mm_por_min": 1.5,
+  "tempo_maximo_min": 30.0,
+  "quantidade_eventos_treino": 117,
+  "quantidade_eventos_teste": 26,
+  "periodo_treino": [
+    "2023-11-10 10:00:00",
+    "2025-11-29 17:00:00"
+  ],
+  "periodo_teste": [
+    "2026-02-16 17:00:00",
+    "2026-09-04 16:00:00"
+  ],
+  "metricas": {
+    "principal": {
+      "mae_minutos": 0.1024,
+      "rmse_minutos": 0.136,
+      "r2": 0.9964,
+      "duracao_media_real_min": 22.9962,
+      "duracao_media_prevista_min": 22.9887
+    },
+    "reserva_sem_previsao": {
+      "mae_minutos": 0.1024,
+      "rmse_minutos": 0.1336,
+      "r2": 0.9965,
+      "duracao_media_real_min": 22.9962,
+      "duracao_media_prevista_min": 22.9963
+    },
+    "baseline_mediana": {
+      "mae_minutos": 3.0876,
+      "rmse_minutos": 3.7224,
+      "r2": -1.6877,
+      "duracao_media_real_min": 22.9962,
+      "duracao_media_prevista_min": 20.0465
+    }
+  },
+  "observacoes": [
+    "A regressão só é aplicada quando a decisão de irrigar é positiva.",
+    "A versão reserva não utiliza os dois atributos de previsão de chuva.",
+    "A avaliação usa divisão temporal; os eventos do teste não entram no treino.",
+    "Os dados e a vazão são simulados; não constituem validação de campo."
+  ]
+}

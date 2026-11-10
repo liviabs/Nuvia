@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+paho-mqtt>=2.0
+SQLAlchemy>=2.0
+PyYAML
+httpx
+numpy
+pandas
+scikit-learn==1.8.0
+joblib
+pytest
