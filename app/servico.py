@@ -145,6 +145,12 @@ class Servico:
             if not est.online:
                 self._evento(db, campo, ts, "dispositivo_online", "leituras voltaram")
             est.online = True
+            if est.ultima_decisao_ts is not None and ts < est.ultima_decisao_ts - timedelta(hours=2):
+                # relógio voltou (ex.: dispositivo virtual reiniciado com o banco antigo): sem isto o backend
+                # acharia que as horas já foram decididas e ficaria mudo até a data antiga ser alcançada.
+                self._evento(db, campo, ts, "relogio_voltou",
+                             f"leitura de {ts:%Y-%m-%d %H:%M} anterior à última decisão ({est.ultima_decisao_ts:%Y-%m-%d %H:%M}); marcador reiniciado")
+                est.ultima_decisao_ts = None
             db.flush()
             # decide no máximo 1x por hora (o modelo foi treinado com passo horário)
             hora = ts.replace(minute=0, second=0, microsecond=0)

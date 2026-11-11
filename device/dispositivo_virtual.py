@@ -45,6 +45,8 @@ def main() -> None:
     ap.add_argument("--horas", type=int, default=2160)
     ap.add_argument("--inicio-hora", type=int, default=0, help="índice da hora inicial no CSV")
     ap.add_argument("--seg-por-hora", type=float, default=0.5, help="segundos reais por hora simulada")
+    ap.add_argument("--espera-inicial", type=float, default=4.0,
+                    help="segundos antes da 1ª leitura, para o backend já ter assinado os tópicos (0 desliga)")
     ap.add_argument("--espera-cmd", type=float, default=None, help="segundos esperando o comando após cada leitura")
     ap.add_argument("--vazao-mm-min", type=float, default=None, help="vazão da bomba virtual (padrão: a do modelo v2)")
     ap.add_argument("--umidade-inicial", type=float, default=None, help="fração de água disponível no início (padrão: YAML)")
@@ -103,6 +105,7 @@ def main() -> None:
     sf, off = faixa(a.falha_sensor), faixa(a.offline)
     print(f"[virtual] {len(df)} h simuladas, limiar local {limiar_pct:.1f}%, vazão {vazao} mm/min")
 
+    time.sleep(a.espera_inicial)
     for i, row in df.iterrows():
         theta = float(np.clip(cc - dep / (1000 * zr), pm, cc))
         ts = row["time"].strftime("%Y-%m-%dT%H:%M:%S-03:00")

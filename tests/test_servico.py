@@ -204,3 +204,25 @@ def test_cria_pasta_do_banco_se_nao_existir(tmp_path):
     destino = tmp_path / "nao" / "existe" / "nuvia.db"
     criar_sessionmaker(f"sqlite:///{destino}")
     assert destino.exists()
+
+
+def test_relogio_que_volta_nao_deixa_o_backend_mudo(tmp_path):
+    """Dispositivo virtual reiniciado com banco antigo: leituras de uma data anterior à última decisão."""
+    s, sv, pub = fabrica(tmp_path)
+    sv.on_status({"online": True}, "campo01")
+    sv.on_leitura(dict(leitura(10, solo=25.0), ts=datetime(2026, 3, 5, 10, 0).isoformat()))  # decide (não irriga)
+    assert pub == []
+    sv.on_leitura(leitura(10, solo=17.0))  # 1/mar: 4 dias antes
+    assert len(pub) == 1 and pub[0][1]["acao"] == "ligar"
+    with sv.Session() as db:
+        ev = db.scalars(select(Evento).where(Evento.tipo == "relogio_voltou")).all()
+        assert len(ev) == 1
+
+
+def test_pequeno_atraso_nao_e_relogio_voltando(tmp_path):
+    s, sv, pub = fabrica(tmp_path)
+    sv.on_status({"online": True}, "campo01")
+    sv.on_leitura(dict(leitura(10, solo=25.0), ts=datetime(2026, 3, 1, 10, 30).isoformat()))
+    sv.on_leitura(dict(leitura(10, solo=25.0), ts=datetime(2026, 3, 1, 10, 5).isoformat()))  # fora de ordem, <2 h
+    with sv.Session() as db:
+        assert db.scalars(select(Evento).where(Evento.tipo == "relogio_voltou")).first() is None
