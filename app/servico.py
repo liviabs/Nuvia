@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 
-from . import decisao, seguranca
+from . import decisao, seguranca, sensor_ar
 from .config import Settings
 from .db import Comando, Decisao, EstadoCampo, Evento, Leitura
 
@@ -59,6 +59,18 @@ class Servico:
         r = db.scalars(q).first()
         return r.solo_pct if r is not None else None
 
+    def _ar_valido(self, db, campo: str, ts: datetime, atual: Leitura):
+        """(temp, umidade, idade_h) do ar: a da leitura se plausível; senão a última válida até ar_max_idade_h atrás."""
+        if sensor_ar.plausivel_ar(atual.temp_c, atual.umid_ar_pct):
+            return atual.temp_c, atual.umid_ar_pct, 0.0
+        q = (select(Leitura).where(Leitura.campo == campo, Leitura.ts < ts,
+                                   Leitura.ts >= ts - timedelta(hours=self.s.ar_max_idade_h))
+             .order_by(Leitura.ts.desc()).limit(50))
+        for r in db.scalars(q):
+            if sensor_ar.plausivel_ar(r.temp_c, r.umid_ar_pct):
+                return r.temp_c, r.umid_ar_pct, round((ts - r.ts).total_seconds() / 3600, 2)
+        return None, None, None
+
     def horas_desde_ultima(self, db, campo: str, ts: datetime) -> float:
         c = db.scalars(select(Comando).where(Comando.campo == campo, Comando.acao == "ligar",
                                              Comando.estado.in_(["enviado", "executado"]), Comando.ts <= ts)
@@ -81,8 +93,9 @@ class Servico:
             v = self._leitura_em(db, campo, ts - timedelta(hours=k - 1), leitura)
             return leitura.solo_pct if v is None else v
 
+        temp, umid, ar_idade_h = self._ar_valido(db, campo, ts, leitura)
         f = {
-            "solo_pct_antes": leitura.solo_pct, "temp_c": leitura.temp_c, "umid_ar_pct": leitura.umid_ar_pct,
+            "solo_pct_antes": leitura.solo_pct, "temp_c": temp, "umid_ar_pct": umid, "ar_idade_h": ar_idade_h,
             "radiacao_w_m2": None, "chuva_mm": None, "chuva_acum_24h_mm": None,
             "solo_pct_lag_1h": lag(1), "solo_pct_lag_3h": lag(3), "solo_pct_lag_6h": lag(6),
             "hora": ts.hour, "dia_ano": ts.timetuple().tm_yday,

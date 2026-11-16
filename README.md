@@ -35,7 +35,7 @@ python -m device.dispositivo_virtual --seg-por-hora 0.25       # 90 dias em ~9 m
 # cenários difíceis (horas simuladas): --falha-sensor 240:290 --offline 500:540
 # começar perto de uma irrigação:      --inicio-hora 900 --umidade-inicial 0.65
 ```
-Testes: `python -m pytest -q tests` (59 testes; o de integração com o modelo real leva ~1 min).
+Testes: `python -m pytest -q tests` (69 testes; o de integração com o modelo real leva ~1 min).
 
 **Sem Docker, um comando (plano B):** `python -m scripts.iniciar --dispositivo` sobe Mosquitto (se estiver instalado) + API + dispositivo virtual.
 `--demo` força clima do CSV (100% offline) e faz backup do banco antes; `--sem-broker` usa um broker que já existe.
@@ -56,6 +56,11 @@ para pré-baixar a previsão; (5) o firmware calibra `solo_raw → solo_pct` (va
 - Modelo ou clima indisponível → regra de limiar (`origem:"limiar"`); sem previsão → modelo reserva.
 - Modo manual: IA decide e registra, mas não executa. Dispositivo offline: nenhum comando é enviado (vale também para a irrigação manual do painel).
 - Leitura com sensor inválido não consome a hora: a próxima leitura boa da mesma hora ainda decide (a decisão `sensor_invalido` é registrada 1x por hora).
+- **Sensor do ar = DHT11** (kit do grupo; no lugar do DHT22). `temp_c`/`umid_ar_pct` são atributos do modelo (~16 % da importância), mas o solo domina.
+  O backend não muda de formato (mesmo JSON, °C e %UR); mudou a tolerância a falhas: leitura nula ou absurda do DHT11 reaproveita a última leitura válida
+  de até 3 h (`NUVIA_AR_MAX_IDADE_H`); sem isso, a decisão cai na regra de limiar e o motivo diz quais atributos faltaram.
+  O dispositivo virtual agora simula o DHT11 por padrão (`--sensor-ar dht11`: passo de 1, erro ±2 °C/±5 %UR, faixa 0–50 °C/20–90 %UR); `--sensor-ar ideal` volta aos valores exatos
+  e `--falha-ar 100:130` simula o DHT11 falhando. Avaliação de impacto no modelo: `python -m scripts.avaliar_dht11 --cenario ideal|dht11|dht11-viesado` (~1 min cada).
 - Relógio que volta (ex.: dispositivo virtual reiniciado com o banco antigo): a leitura mais de 2 h anterior à última decisão reinicia o marcador e gera o evento `relogio_voltou`. Dica de demo: `Remove-Item data\nuvia.db` (ou `python -m scripts.banco backup`) antes de reiniciar o dispositivo.
 - A consulta de clima (rede) roda fora do lock: uma previsão lenta não atrasa emergência, manual nem modo.
 - Cada decisão guarda `motivo` em texto, as features usadas e o bloqueio (se houve).
