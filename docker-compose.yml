@@ -1,0 +1,32 @@
+# Um comando:  docker compose up --build            (modo virtual, padrão)
+#              docker compose --profile virtual up  (sobe também o dispositivo virtual)
+#              NUVIA_MODO=hardware docker compose -f docker-compose.yml -f docker-compose.hardware.yml up
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosq-data:/mosquitto/data
+  api:
+    build: .
+    depends_on: [mosquitto]
+    ports: ["8000:8000"]
+    environment:
+      NUVIA_MODO: ${NUVIA_MODO:-virtual}
+      MQTT_HOST: ${MQTT_HOST:-mosquitto}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_USER: ${MQTT_USER:-}
+      MQTT_SENHA: ${MQTT_SENHA:-}
+      NUVIA_PREFIXO: ${NUVIA_PREFIXO:-nuvia}
+      NUVIA_API_TOKEN: ${NUVIA_API_TOKEN:-}
+      NUVIA_VAZAO_REAL_MM_MIN: ${NUVIA_VAZAO_REAL_MM_MIN:-}
+      NUVIA_DB: sqlite:////app/data/nuvia.db
+    volumes: ["./data:/app/data"]
+  dispositivo-virtual:
+    build: .
+    profiles: ["virtual"]
+    depends_on: [mosquitto, api]
+    command: ["python", "-m", "device.dispositivo_virtual", "--host", "mosquitto", "--seg-por-hora", "0.2"]
+volumes:
+  mosq-data:
