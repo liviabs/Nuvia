@@ -1,0 +1,4 @@
+modelo,mae_minutos,rmse_minutos,r2,duracao_media_real_min,duracao_media_prevista_min
+principal,0.1024,0.136,0.9964,22.9962,22.9887
+reserva_sem_previsao,0.1024,0.1336,0.9965,22.9962,22.9963
+baseline_mediana,3.0876,3.7224,-1.6877,22.9962,20.0465
