@@ -1,0 +1,126 @@
+# Nuvia - Configuração de cultura, solo, simulador e clima
+# Responsável: Stefanne (integrante A)
+# Parâmetros agronômicos de referência: FAO-56; premissas do projeto identificadas abaixo.
+# Cultura e solo aprovados pelo grupo. A vazão é premissa de simulação; no hardware
+# real deverá ser recalibrada conforme área irrigada e emissor utilizado.
+
+status_aprovacao: aprovado
+cultura:
+  nome: feijão de grão
+  justificativa: 'Feijão de grão é a variante mais comum no Brasil. Simulam-se os primeiros 90 dias do
+    ciclo (inicial + desenvolvimento + meio de ciclo). A fase final (maturação) não é simulada, pois a
+    irrigação costuma ser suspensa nela.
+
+    '
+  janela_simulada_dias: 90
+  kc:
+    inicial:
+      valor: 0.4
+      fonte: FAO-56 Cap. 6, Tab. 12, Beans dry and Pulses
+      obs: 'Estimativa aproximada: depende da frequência de molhamento (Fig. 29/30)'
+    meio_ciclo:
+      valor: 1.15
+      fonte: FAO-56 Cap. 6, Tab. 12, Beans dry and Pulses
+      obs: 'Nota 2 da tabela: 1.20 se o feijão for tutorado (caules de 1.5-2 m). Sem ajuste climático
+        (Eq. 62)'
+    final:
+      valor: 0.35
+      fonte: FAO-56 Cap. 6, Tab. 12, Beans dry and Pulses
+      obs: Fora da janela de 90 dias; mantido só como referência
+  altura_maxima_m:
+    valor: 0.4
+    fonte: FAO-56 Cap. 6, Tab. 12
+  duracao_fases_dias:
+    inicial:
+      valor: 20
+      fonte: FAO-56 Cap. 6, Tab. 11, Beans (dry), plantio mai/jun, clima continental
+    desenvolvimento:
+      valor: 30
+      fonte: idem
+    meio_ciclo:
+      valor: 40
+      fonte: idem
+    final:
+      valor: 20
+      fonte: idem (total do ciclo = 110 dias)
+    obs: 'Tabela 11 não tem entrada tropical para feijão seco; usada a linha de clima continental (20/30/40/20).
+      A própria FAO recomenda dados locais. 20+30+40 = 90 dias = janela simulada.
+
+      '
+  profundidade_raiz_m:
+    valor: 0.6
+    fonte: FAO-56 Cap. 8, Tab. 22, Beans dry and Pulses (faixa 0.6-0.9)
+    obs: 'Nota 1 da tabela: valores menores servem para programação de irrigação'
+  fracao_deplecao_p:
+    valor: 0.45
+    fonte: FAO-56 Cap. 8, Tab. 22, Beans dry and Pulses (para ETc ~5 mm/dia)
+    ajuste_por_etc: true
+  cultura_substituta:
+    usada: false
+    nome: null
+    motivo: null
+solo:
+  textura: franco-arenoso
+  justificativa: 'Seca mais rápido, gerando mais eventos de irrigação e reduzindo o desbalanceamento entre
+    as classes.
+
+    '
+  capacidade_campo:
+    valor: 0.23
+    fonte: FAO-56 Cap. 7, Tab. 19, Sandy loam
+    obs: 'faixa da tabela: 0.18 a 0.28 m3/m3 (adotado o ponto médio)'
+  ponto_murcha:
+    valor: 0.11
+    fonte: FAO-56 Cap. 7, Tab. 19, Sandy loam
+    obs: 'faixa da tabela: 0.06 a 0.16 m3/m3 (adotado o ponto médio)'
+  derivados_conferencia:
+    taw_mm: 72.0
+    raw_mm: 32.4
+simulador:
+  passo_horas: 1
+  camadas_solo: 1
+  vazao_bomba_mm_por_min: 0.5
+  tempo_max_bomba_min: 30
+  intervalo_min_irrigacao_h: 6
+  umidade_inicial_fracao_agua_disponivel: 0.8
+# Premissa específica da regressão v2. A vazão é um parâmetro de simulação e
+# precisa ser recalibrada para a bomba real antes do uso em campo.
+regressao_duracao_v2:
+  vazao_bomba_mm_por_min: 1.5
+  observacao: "Vazão simulada para produzir durações variáveis; não representa medição de hardware."
+
+rotulos:
+  limiar_chuva_hora_mm: 0.2
+  chuva_relevante_proximas_6h_mm: 2.0
+  gatilho_irrigar: depleção >= RAW
+divisao_temporal:
+  treino:
+  - '2023-10-01'
+  - '2025-12-31'
+  teste:
+  - '2026-01-01'
+  - '2026-10-25'
+previsao_ruidosa:
+  semente: 42
+  niveis_erro:
+  - leve
+  - forte
+  erro_relativo_leve: 0.2
+  erro_relativo_forte: 0.5
+  prob_chuva_nao_prevista: 0.12
+  prob_falso_alarme: 0.12
+clima:
+  local: Rio Paranaíba, MG
+  latitude: -19.19
+  longitude: -46.25
+  inicio: '2023-10-01'
+  fim: '2026-10-25'
+  fuso: America/Sao_Paulo
+  variaveis_horarias:
+  - temperature_2m
+  - relative_humidity_2m
+  - precipitation
+  - shortwave_radiation
+  - et0_fao_evapotranspiration
+  arquivo_saida: data/raw/clima_horario.csv
+  fonte: Open-Meteo Historical Weather API (reanálise ERA5), CC BY 4.0

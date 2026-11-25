@@ -1,0 +1,4 @@
+modelo,acuracia,acuracia_balanceada,precisao_irrigar,recall_irrigar,f1_irrigar,verdadeiros_negativos,falsos_positivos,falsos_negativos,verdadeiros_positivos
+Random Forest v1,0.9811,0.8372,0.1241,0.6923,0.2105,6999,127,8,18
+Baseline: classe majoritária,0.9964,0.5,0.0,0.0,0.0,7126,0,26,0
+Baseline: regra de umidade,0.9055,0.7993,0.0262,0.6923,0.0506,6458,668,8,18
