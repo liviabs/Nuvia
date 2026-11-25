@@ -1,0 +1,8 @@
+Janela,Estratégia,Água (mm),Água (m³/ha),Irrigações,Bomba (min),Horas de estresse,Horas de estresse severo,Irrig. desnecessárias,Água perdida (mm),Bloqueios de segurança,Irrig. por veto
+J1 chuvosa (jan-mar/26),Random Forest (Nuvia),36.2,362.0,1,24.0,33,0,0,0.0,0,0
+J1 chuvosa (jan-mar/26),RF + veto (nível 14%),36.2,362.0,1,24.0,33,0,0,0.0,0,0
+J1 chuvosa (jan-mar/26),RF + veto (persistência 12 h),32.7,327.0,1,22.0,27,0,0,0.0,0,1
+J1 chuvosa (jan-mar/26),RF + veto (nível 12.5%),36.2,362.0,1,24.0,33,0,0,0.0,0,0
+J1 chuvosa (jan-mar/26),RF + veto (nível 15.5%),36.2,362.0,1,24.0,33,0,0,0.0,0,0
+J1 chuvosa (jan-mar/26),RF + veto (persistência 6 h),64.8,648.0,2,43.0,26,0,1,0.0,0,1
+J1 chuvosa (jan-mar/26),RF + veto (persistência 24 h),36.2,362.0,1,24.0,33,0,0,0.0,0,0

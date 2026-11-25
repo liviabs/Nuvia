@@ -1,0 +1,37 @@
+Cenário,Estratégia,Água (mm),Água (m³/ha),Irrigações,Bomba (min),Horas de estresse,Horas de estresse severo,Irrig. desnecessárias,Água perdida (mm),Bloqueios de segurança
+Base (previsão leve),Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Base (previsão leve),Limiar,162.9,1629.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Base (previsão leve),Limiar + previsão,163.1,1631.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Base (previsão leve),Random Forest (Nuvia),164.0,1640.0,5.0,109.0,2.0,0.0,0.0,0.2,0.0
+Previsão com erro forte,Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Previsão com erro forte,Limiar,162.9,1629.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Previsão com erro forte,Limiar + previsão,163.4,1634.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Previsão com erro forte,Random Forest (Nuvia),164.0,1640.0,5.0,109.0,2.0,0.0,0.0,0.2,0.0
+Previsão totalmente errada,Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Previsão totalmente errada,Limiar,162.9,1629.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Previsão totalmente errada,Limiar + previsão,90.0,900.0,2.0,60.0,1003.0,417.0,2.0,0.0,0.0
+Previsão totalmente errada,Random Forest (Nuvia),0.0,0.0,0.0,0.0,1380.0,1069.0,0.0,0.0,0.0
+Previsão indisponível,Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Previsão indisponível,Limiar,162.9,1629.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Previsão indisponível,Limiar + previsão,162.9,1629.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Previsão indisponível,Random Forest (Nuvia),164.0,1640.0,5.0,109.0,2.0,0.0,0.0,0.2,0.0
+Seca prolongada,Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,7.0,189.8,0.0
+Seca prolongada,Limiar,260.8,2608.0,8.0,174.0,0.0,0.0,0.0,0.0,0.0
+Seca prolongada,Limiar + previsão,261.7,2617.0,8.0,174.0,0.0,0.0,0.0,0.0,0.0
+Seca prolongada,Random Forest (Nuvia),261.7,2617.0,8.0,174.0,29.0,0.0,0.0,0.4,0.0
+Sensor de solo falha (5 dias),Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Sensor de solo falha (5 dias),Limiar,170.5,1705.0,5.0,114.0,41.0,0.0,0.0,0.0,0.0
+Sensor de solo falha (5 dias),Limiar + previsão,170.5,1705.0,5.0,114.0,42.0,0.0,0.0,0.0,0.0
+Sensor de solo falha (5 dias),Random Forest (Nuvia),177.0,1770.0,5.0,118.0,49.0,0.0,0.0,0.4,0.0
+Sensor TRAVA e não avisa (5 dias),Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Sensor TRAVA e não avisa (5 dias),Limiar,170.5,1705.0,5.0,114.0,41.0,0.0,0.0,0.0,0.0
+Sensor TRAVA e não avisa (5 dias),Limiar + previsão,170.5,1705.0,5.0,114.0,42.0,0.0,0.0,0.0,0.0
+Sensor TRAVA e não avisa (5 dias),Random Forest (Nuvia),175.2,1752.0,5.0,117.0,51.0,0.0,0.0,0.4,0.0
+Perda de conexão (5 dias),Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Perda de conexão (5 dias),Limiar,162.9,1629.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Perda de conexão (5 dias),Limiar + previsão,163.1,1631.0,5.0,109.0,0.0,0.0,0.0,0.0,0.0
+Perda de conexão (5 dias),Random Forest (Nuvia),164.0,1640.0,5.0,109.0,2.0,0.0,0.0,0.2,0.0
+Sensor de solo ruidoso (σ=1 pp),Cronograma fixo,448.5,4485.0,23.0,299.0,0.0,0.0,12.0,240.6,0.0
+Sensor de solo ruidoso (σ=1 pp),Limiar,290.3,2902.8,8.4,193.4,0.0,0.0,0.8,109.3,0.0
+Sensor de solo ruidoso (σ=1 pp),Limiar + previsão,293.8,2938.2,8.4,195.8,0.0,0.0,0.6,109.8,0.0
+Sensor de solo ruidoso (σ=1 pp),Random Forest (Nuvia),185.5,1855.0,5.2,123.8,36.4,0.0,0.0,18.1,0.0

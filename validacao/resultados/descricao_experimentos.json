@@ -1,0 +1,19 @@
+{
+  "cenarios": {
+    "Base (previsão leve)": "Clima real, previsão com erro leve (±20 %).",
+    "Previsão com erro forte": "Erro de ±50 %, chuvas não previstas e falsos alarmes.",
+    "Previsão totalmente errada": "Pior caso: avisa chuva quando não chove e 'tempo seco' quando chove.",
+    "Previsão indisponível": "Sem previsão: o RF usa o modelo reserva; a regra de limiar já não usa previsão.",
+    "Seca prolongada": "Chuva zerada nos 90 dias.",
+    "Sensor de solo falha (5 dias)": "Sensor devolve null por 120 h; falha detectada (sensor_ok=false).",
+    "Sensor TRAVA e não avisa (5 dias)": "Sensor fica preso em 30 % e continua dizendo ok. Falha silenciosa: é o risco real.",
+    "Perda de conexão (5 dias)": "Sem rede por 120 h: o dispositivo usa a regra local de limiar + limites de segurança.",
+    "Sensor de solo ruidoso (σ=1 pp)": "Erro gaussiano de 1 ponto percentual."
+  },
+  "janelas": {
+    "J1 chuvosa (jan-mar/26)": "2026-01-01 00:00",
+    "J2 transição (abr-jul/26)": "2026-04-01 00:00",
+    "J3 seca→chuva (jul-out/26)": "2026-07-26 00:00",
+    "Seca de 2024 (VISTA no treino)": "2024-05-28 14:00"
+  }
+}
