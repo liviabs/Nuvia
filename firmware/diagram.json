@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "author": "Nuvia - Anne",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "solo", "top": -120, "left": 150, "attrs": { "value": "2000" } },
+    { "type": "wokwi-dht22", "id": "dht", "top": -130, "left": -120, "attrs": { "temperature": "28", "humidity": "55" } },
+    { "type": "wokwi-relay-module", "id": "rele", "top": 150, "left": 230, "attrs": {} },
+    { "type": "wokwi-led", "id": "ledBomba", "top": 240, "left": 340, "attrs": { "color": "green" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 290, "left": 330, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "ledErro", "top": 130, "left": 20, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 180, "left": 20, "attrs": { "value": "220" } },
+    { "type": "wokwi-pushbutton", "id": "btnEmerg", "top": 100, "left": -120, "attrs": { "color": "red" } }
+  ],
+  "connections": [
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ],
+    [ "solo:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "solo:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "solo:SIG", "esp:D34", "green", [ "v0" ] ],
+    [ "dht:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "dht:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "dht:SDA", "esp:D15", "blue", [ "v0" ] ],
+    [ "rele:VCC", "esp:VIN", "red", [ "v0" ] ],
+    [ "rele:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "rele:IN", "esp:D26", "orange", [ "v0" ] ],
+    [ "rele:COM", "esp:3V3", "red", [ "v0" ] ],
+    [ "rele:NO", "ledBomba:A", "green", [ "v0" ] ],
+    [ "ledBomba:C", "r1:1", "black", [ "v0" ] ],
+    [ "r1:2", "esp:GND.2", "black", [ "v0" ] ],
+    [ "ledErro:A", "esp:D25", "red", [ "v0" ] ],
+    [ "ledErro:C", "r2:1", "black", [ "v0" ] ],
+    [ "r2:2", "esp:GND.1", "black", [ "v0" ] ],
+    [ "btnEmerg:1.l", "esp:D27", "red", [ "v0" ] ],
+    [ "btnEmerg:2.l", "esp:GND.1", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
