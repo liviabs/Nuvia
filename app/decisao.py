@@ -52,7 +52,7 @@ def decidir_limiar(f: dict, s: Settings, motivo_extra: str = "") -> Resultado:
     return Resultado(False, 0.0, "limiar", f"Não irrigar — {base}: solo acima do gatilho.", None, f)
 
 
-def decidir(f: dict, s: Settings, usar_modelo: bool = True, predict_fn=None) -> Resultado:
+def _decidir_base(f: dict, s: Settings, usar_modelo: bool = True, predict_fn=None) -> Resultado:
     """f: atributos do contrato da parte A (previsao_* pode ser None)."""
     faltando = [c for c in CAMPOS_OBRIGATORIOS if f.get(c) is None]
     if not usar_modelo:
@@ -72,3 +72,23 @@ def decidir(f: dict, s: Settings, usar_modelo: bool = True, predict_fn=None) -> 
         return Resultado(True, float(res["minutos"]), origem,
                          f"Irrigar {res['minutos']:.1f} min (modelo) — {ctx}.", res["prob"], f)
     return Resultado(False, 0.0, origem, f"Não irrigar — {ctx}.", res["prob"], f)
+
+
+def decidir(f: dict, s: Settings, usar_modelo: bool = True, predict_fn=None) -> Resultado:
+    """Decisão final = decisão base (modelo ou limiar) + VETO DE SECA (regra de segurança independente do modelo).
+
+    O veto só age quando a decisão base foi "não irrigar" e o solo está em `s.veto_seca_pct` ou abaixo, perto do ponto de
+    murcha. Ele ignora a previsão de chuva e o modelo (que, em estação chuvosa, aprendeu a esperar). A origem fica "limiar"
+    (já prevista no contrato MQTT); o texto do motivo diz que foi o veto. Os limites de segurança seguem valendo depois."""
+    r = _decidir_base(f, s, usar_modelo, predict_fn)
+    lim = getattr(s, "veto_seca_pct", 0.0) or 0.0
+    solo = f.get("solo_pct_antes")
+    if r.irrigar or lim <= 0 or solo is None or solo > lim:
+        return r
+    sem_prev = dict(f, previsao_chuva_6h_leve_mm=None, previsao_chuva_6h_leve_sim=None)
+    v = decidir_limiar(sem_prev, s)
+    if not v.irrigar:
+        return r
+    motivo = (f"Irrigar {v.minutos:.1f} min — VETO DE SECA: umidade {solo:.1f}% no limite de segurança ({lim:.1f}%, "
+              f"ponto de murcha {s.pm * 100:.0f}%); a decisão anterior era esperar ({r.motivo})")
+    return Resultado(True, v.minutos, "limiar", motivo, r.prob, f)

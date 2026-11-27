@@ -1,93 +1,113 @@
-# Nuvia — Parte B (Backend e Comunicação) · Lívia
+# Nuvia — Sistema Inteligente de Irrigação
 
-Recebe leituras (MQTT), busca clima/previsão, consulta o modelo da Stefanne, aplica as regras de segurança,
-comanda a bomba e guarda tudo (SQLite). Entrega endpoints ao painel da Anne e CSVs para retreino.
+O **Nuvia** é um sistema acadêmico de irrigação inteligente que combina dados de umidade do solo, informações climáticas e modelos de aprendizado de máquina para apoiar decisões de irrigação. O sistema foi desenvolvido em três frentes integradas: dados e IA, backend e comunicação, e interface, firmware e validação.
 
+> **Status:** protótipo acadêmico. Os resultados atuais são baseados em simulação. A aplicação em uma lavoura real depende de calibração dos sensores, medição da vazão da bomba e validação em campo.
+
+## Objetivo
+
+Reduzir decisões inadequadas de irrigação diante de variações climáticas e chuvas imprevisíveis, utilizando leituras de sensores e previsões meteorológicas para decidir quando irrigar e estimar a duração da irrigação.
+
+## Como o sistema funciona
+
+1. Um dispositivo virtual ou físico coleta dados do solo e do ambiente.
+2. As leituras são enviadas por MQTT ao backend.
+3. O backend consulta os dados climáticos e o modelo de IA.
+4. Regras de segurança verificam se a irrigação pode ser executada.
+5. A decisão, as leituras e os eventos são armazenados em SQLite.
+6. O painel apresenta o estado do sistema e permite operações autorizadas.
+
+```text
+Dispositivo virtual / Wokwi / ESP32
+              |
+              | MQTT
+              v
+         Mosquitto
+              |
+              v
+      Backend FastAPI
+       |      |      |
+       |      |      +--> Regras de segurança
+       |      +---------> Clima e previsão
+       +----------------> Modelos de IA
+              |
+              v
+           SQLite
+              |
+              v
+       API REST / CSV
+              |
+              v
+       Painel Streamlit
 ```
-dispositivo (virtual | Wokwi | ESP32) --leitura--> Mosquitto --> backend (FastAPI)
-                                       <--comando--                 |-- clima (CSV | Open-Meteo/MET)
-                                       --status/ack-->              |-- modelo v1+v2 (pasta ia/)
-                                                                    |-- segurança -> SQLite -> /api/*
-```
 
-## Dois modos (`NUVIA_MODO`)
+## Partes do projeto
 
-| | `virtual` (teste) | `hardware` (ESP32 real) |
+| Parte | Responsável | Responsabilidade |
 |---|---|---|
-| Dispositivo | `device/dispositivo_virtual.py` (malha fechada: o solo responde à bomba) | ESP32 / Wokwi, mesmo contrato |
-| Tempo | simulado (`ts` da leitura) | real (NTP) |
-| Clima e previsão | CSV da parte A (previsão ruidosa `leve`/`forte`), 100% offline | Open-Meteo → MET Norway → último cache |
-| Vazão da bomba | 1,5 mm/min (a do modelo v2) | **medir** e definir `NUVIA_VAZAO_REAL_MM_MIN` |
-| Broker | Mosquitto local sem senha | Mosquitto com senha + ACL (`mosquitto.hardware.conf`) |
+| A — Dados e IA | Stefanne | Simulação do solo, preparação dos dados, treinamento e disponibilização dos modelos v1 e v2. |
+| B — Backend e comunicação | Lívia | API, MQTT, integração com clima e IA, regras de segurança, controle da bomba e persistência. |
+| C — Interface e validação | Anne | Painel Streamlit, firmware ESP32/Wokwi, cenários de validação e análise dos resultados. |
 
-O código do backend é o mesmo; só muda configuração. O ajuste de vazão é `minutos_reais = minutos_modelo × (1,5 / vazão_real)`.
+## Tecnologias
 
-## Como rodar
+- **Python:** simulação, modelos, backend, validação e painel.
+- **scikit-learn / joblib:** treinamento e armazenamento dos modelos.
+- **FastAPI:** API do backend.
+- **MQTT / Mosquitto:** comunicação entre dispositivo e backend.
+- **SQLite:** armazenamento local.
+- **Streamlit:** painel de acompanhamento.
+- **ESP32 / Arduino / Wokwi:** firmware e simulação do dispositivo.
+- **Docker Compose:** execução integrada do ambiente.
 
-**Com Docker (um comando):** `docker compose --profile virtual up --build` → API em http://localhost:8000/docs
+## Estrutura da documentação
 
-**Sem Docker:**
+- [`COMO_RODAR.md`](COMO_RODAR.md) — instalação, execução e demonstração.
+- [`docs/IA.md`](docs/IA.md) — simulador, dados, modelos e contrato de predição.
+- [`docs/BACKEND.md`](docs/BACKEND.md) — arquitetura do backend, MQTT, API, segurança e banco.
+- [`docs/PAINEL_E_FIRMWARE.md`](docs/PAINEL_E_FIRMWARE.md) — painel, ESP32, Wokwi e integração.
+- [`docs/VALIDACAO.md`](docs/VALIDACAO.md) — metodologia, cenários, métricas, resultados e limitações.
+
+## Execução rápida — modo virtual
+
+Na raiz do repositório, com Docker e Docker Compose instalados:
+
 ```bash
-pip install -r requirements.txt
-sudo apt install mosquitto && mosquitto -p 1883 &              # ou instalador do Windows
-uvicorn app.main:criar_app --factory --port 8000
-python -m device.dispositivo_virtual --seg-por-hora 0.25       # 90 dias em ~9 min
-# cenários difíceis (horas simuladas): --falha-sensor 240:290 --offline 500:540
-# começar perto de uma irrigação:      --inicio-hora 900 --umidade-inicial 0.65
+docker compose --profile virtual up --build
 ```
-Testes: `python -m pytest -q tests` (59 testes; o de integração com o modelo real leva ~1 min).
 
-**Sem Docker, um comando (plano B):** `python -m scripts.iniciar --dispositivo` sobe Mosquitto (se estiver instalado) + API + dispositivo virtual.
-`--demo` força clima do CSV (100% offline) e faz backup do banco antes; `--sem-broker` usa um broker que já existe.
+Depois, acesse a documentação interativa da API:
 
-**Banco (plano B):** `python -m scripts.banco backup` (rode antes da demo) · `restaurar` (volta o último backup) ·
-`exemplo --dias 7` (recria o banco com dados de exemplo; o evento `dados_exemplo` marca que NÃO vêm do modelo v2).
+- http://localhost:8000/docs
 
-**Hardware real:** (0) defina `NUVIA_API_TOKEN` (obrigatório: sem ele a API não sobe em `hardware`); (1) `mosquitto_passwd` para `backend` e `esp32` e `python -m scripts.gerar_acl` (gera o ACL para o `NUVIA_PREFIXO` escolhido; refaça se mudar o prefixo); (2) `NUVIA_MODO=hardware` e o compose
-`docker-compose.hardware.yml`; (3) medir a vazão e definir `NUVIA_VAZAO_REAL_MM_MIN`; (4) rodar `python -m app.clima`
-para pré-baixar a previsão; (5) o firmware calibra `solo_raw → solo_pct` (valor no ar e na água).
+Para iniciar o painel, em outro terminal:
 
-## Segurança (sempre depois da IA, `app/seguranca.py`)
+```bash
+pip install -r requirements-anne.txt
+streamlit run painel/app.py
+```
 
-- Emergência ativa bloqueia tudo (inclusive manual) e publica `parar` + `emergencia` retain.
-- Tempo máximo por ciclo (30 min) e por dia (60 min); intervalo mínimo de 6 h (manual ignora só o intervalo).
-- Sensor inválido/fora de faixa: sem decisão automática + evento `sensor_invalido`.
-- Veto agronômico: solo ≥ capacidade de campo − 1 p.p. não irriga mesmo se o modelo pedir.
-- Modelo ou clima indisponível → regra de limiar (`origem:"limiar"`); sem previsão → modelo reserva.
-- Modo manual: IA decide e registra, mas não executa. Dispositivo offline: nenhum comando é enviado (vale também para a irrigação manual do painel).
-- Leitura com sensor inválido não consome a hora: a próxima leitura boa da mesma hora ainda decide (a decisão `sensor_invalido` é registrada 1x por hora).
-- Relógio que volta (ex.: dispositivo virtual reiniciado com o banco antigo): a leitura mais de 2 h anterior à última decisão reinicia o marcador e gera o evento `relogio_voltou`. Dica de demo: `Remove-Item data\nuvia.db` (ou `python -m scripts.banco backup`) antes de reiniciar o dispositivo.
-- A consulta de clima (rede) roda fora do lock: uma previsão lenta não atrasa emergência, manual nem modo.
-- Cada decisão guarda `motivo` em texto, as features usadas e o bloqueio (se houve).
+> Os caminhos e nomes dos arquivos podem variar conforme a organização final do repositório. Consulte `COMO_RODAR.md` e os arquivos de configuração antes de executar.
 
-## Endpoints para a Anne
+## Modos de operação
 
-**Token:** `POST .../modo`, `POST .../manual/irrigar` e `POST .../emergencia` exigem o header `X-API-Key: <NUVIA_API_TOKEN>` quando o token está definido
-(401 se faltar ou estiver errado). Os `GET` e a exportação CSV continuam abertos ao painel. Em modo `virtual` sem token tudo é aceito.
-`GET /api/config` informa `api_exige_token`. O painel deve ler o token de variável de ambiente, nunca deixar no código nem no repositório (o Wokwi público expõe o código).
+- **Virtual:** utiliza dispositivo virtual, tempo simulado e dados climáticos locais. É o modo recomendado para testes reproduzíveis e demonstrações sem hardware.
+- **Hardware:** utiliza ESP32/Wokwi com o mesmo contrato de comunicação, relógio real e fontes meteorológicas externas. Exige configuração de segurança, calibração dos sensores e medição da vazão real da bomba.
 
-`GET /api/campos/{campo}/estado | leituras | decisoes | irrigacoes | eventos` ·
-`POST .../modo {"modo":"auto|manual"}` · `POST .../manual/irrigar {"minutos":10}` · `POST .../emergencia {"ativa":true}` ·
-`GET /api/config` · `GET /api/export/{leituras|decisoes|comandos|eventos}.csv` (para a Stefanne retreinar).
+A seleção do modo é feita pela variável `NUVIA_MODO`.
 
-## Pontos para alinhar com a Stefanne
+## Segurança e limitações importantes
 
-- **Vazão**: o YAML tem 0,5 mm/min no simulador e 1,5 na regressão v2. Qual vale para o hardware? O backend usa a da v2 como referência.
-- **Lags**: no treino, `solo_pct_lag_kh` é a umidade *depois* da hora t−k, ou seja, o valor *antes* da hora t−k+1
-  (`lag_1h` = umidade atual). O backend reproduz isso (conferido contra o CSV dela, diferença < 1e-6). Se ela corrigir o treino, mudar `montar_features`.
-- **Classe rara**: precisão 0,12 / recall 0,69 na v1; por isso o veto e os limites acima são obrigatórios.
-- **MAE da v2 ≈ 0,10 min** é quase perfeito porque o alvo é uma função determinística da depleção; não prova qualidade em campo.
-- **scikit-learn**: modelos salvos na 1.8.0; `requirements.txt` fixa essa versão.
-- Previsão do treino é simulada sobre ERA5; a de produção é Open-Meteo/MET, com erro de natureza diferente. Declarar no pôster.
+- O modelo não comanda a bomba diretamente: o backend aplica regras de segurança antes de publicar qualquer comando.
+- Há limites de duração por ciclo e por dia, intervalo mínimo entre irrigações, bloqueio por emergência e tratamento de leituras inválidas.
+- Os modelos foram treinados com dados simulados; ainda não representam validação agronômica em campo.
+- A vazão de 1,5 mm/min usada pelo modelo v2 é uma hipótese de simulação, não uma medição da bomba física.
+- A integração do firmware Wokwi com o backend ainda possui pontos pendentes descritos em [`docs/PAINEL_E_FIRMWARE.md`](docs/PAINEL_E_FIRMWARE.md).
 
-## Limitação conhecida: fallback MET Norway
+## Créditos e fontes de dados
 
-A MET só traz previsão futura: sem radiação (o decisor cai na regra de limiar, não no modelo reserva) e sem chuva passada (`chuva_acum_24h_mm`
-sai subestimada). Serve como segurança, não como substituta do Open-Meteo. Troque `NUVIA_USER_AGENT` (padrão tem placeholder) antes de usá-la.
+Os dados climáticos históricos utilizados na simulação foram obtidos da API Historical Weather do Open-Meteo, com base em reanálise ERA5 e licença CC BY 4.0. O backend também prevê uso de Open-Meteo e MET Norway para dados meteorológicos em operação conectada. Consulte a documentação de cada fonte e mantenha as atribuições exigidas.
 
-## Plano B (resumo)
+## Documentação
 
-Docker não roda → instalar Mosquitto + Python (SQLite é arquivo). Broker público ruim → Mosquitto local + dispositivo virtual.
-API de previsão cai → cache com idade (> 6 h = indisponível → modelo reserva/limiar). Modelo quebra → regra de limiar.
-Sem internet no dia → tudo local, `NUVIA_CLIMA=arquivo`. Banco corrompe → copiar `data/nuvia.db` antes da demo.
-Atribuição: Open-Meteo (CC BY 4.0, uso não comercial) e MET Norway.
+Comece por [`COMO_RODAR.md`](COMO_RODAR.md) para executar o projeto. Para entender a implementação, consulte os documentos específicos listados acima.

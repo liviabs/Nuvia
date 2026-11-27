@@ -1,0 +1,102 @@
+{
+  "divisao_temporal": {
+    "treino_inicio": "2023-10-01 00:00:00",
+    "treino_fim": "2025-12-31 23:00:00",
+    "teste_inicio": "2026-01-01 00:00:00",
+    "teste_fim": "2026-10-25 23:00:00"
+  },
+  "atributos": [
+    "solo_pct_antes",
+    "temp_c",
+    "umid_ar_pct",
+    "radiacao_w_m2",
+    "chuva_mm",
+    "chuva_acum_24h_mm",
+    "solo_pct_lag_1h",
+    "solo_pct_lag_3h",
+    "solo_pct_lag_6h",
+    "hora",
+    "dia_ano",
+    "horas_desde_ultima_irrigacao",
+    "previsao_chuva_6h_leve_mm",
+    "previsao_chuva_6h_leve_sim"
+  ],
+  "rotulo": "alvo_irrigar",
+  "limiar_baseline_umidade_pct": 17.6,
+  "quantidade_treino": 19752,
+  "quantidade_teste": 7152,
+  "classes_treino": {
+    "0": 19635,
+    "1": 117
+  },
+  "classes_teste": {
+    "0": 7126,
+    "1": 26
+  },
+  "metricas": [
+    {
+      "modelo": "Random Forest v1",
+      "acuracia": 0.9811,
+      "acuracia_balanceada": 0.8372,
+      "precisao_irrigar": 0.1241,
+      "recall_irrigar": 0.6923,
+      "f1_irrigar": 0.2105,
+      "verdadeiros_negativos": 6999,
+      "falsos_positivos": 127,
+      "falsos_negativos": 8,
+      "verdadeiros_positivos": 18
+    },
+    {
+      "modelo": "Baseline: classe majoritária",
+      "acuracia": 0.9964,
+      "acuracia_balanceada": 0.5,
+      "precisao_irrigar": 0.0,
+      "recall_irrigar": 0.0,
+      "f1_irrigar": 0.0,
+      "verdadeiros_negativos": 7126,
+      "falsos_positivos": 0,
+      "falsos_negativos": 26,
+      "verdadeiros_positivos": 0
+    },
+    {
+      "modelo": "Baseline: regra de umidade",
+      "acuracia": 0.9055,
+      "acuracia_balanceada": 0.7993,
+      "precisao_irrigar": 0.0262,
+      "recall_irrigar": 0.6923,
+      "f1_irrigar": 0.0506,
+      "verdadeiros_negativos": 6458,
+      "falsos_positivos": 668,
+      "falsos_negativos": 8,
+      "verdadeiros_positivos": 18
+    }
+  ],
+  "relatorio_classificacao_random_forest": {
+    "nao_irrigar": {
+      "precision": 0.9988582845725703,
+      "recall": 0.9821779399382543,
+      "f1-score": 0.990447887921885,
+      "support": 7126.0
+    },
+    "irrigar": {
+      "precision": 0.12413793103448276,
+      "recall": 0.6923076923076923,
+      "f1-score": 0.21052631578947367,
+      "support": 26.0
+    },
+    "accuracy": 0.9811241610738255,
+    "macro avg": {
+      "precision": 0.5614981078035265,
+      "recall": 0.8372428161229732,
+      "f1-score": 0.6004871018556793,
+      "support": 7152.0
+    },
+    "weighted avg": {
+      "precision": 0.9956783727727954,
+      "recall": 0.9811241610738255,
+      "f1-score": 0.9876126025645805,
+      "support": 7152.0
+    }
+  },
+  "observacao": "Acurácia isolada pode ser enganosa devido ao desbalanceamento. Observe principalmente precisão, recall, F1 da classe irrigar e matriz de confusão. O teste é temporal e não foi usado no treinamento."
+}

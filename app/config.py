@@ -53,7 +53,13 @@ class Settings:
     # Segurança extra (além do YAML)
     max_min_dia: float = field(default_factory=lambda: float(_env("NUVIA_MAX_MIN_DIA", "60")))
     leitura_timeout_s: int = field(default_factory=lambda: int(_env("NUVIA_LEITURA_TIMEOUT_S", "7200")))
+    # DHT11 falha com frequência: se temp/umidade do ar vierem nulas ou absurdas, reaproveita a última leitura válida
+    # com até esta idade (horas); passou disso, o modelo fica sem esses atributos e o decisor cai na regra de limiar.
+    ar_max_idade_h: float = field(default_factory=lambda: float(_env("NUVIA_AR_MAX_IDADE_H", "3")))
     comando_ttl_s: int = field(default_factory=lambda: int(_env("NUVIA_COMANDO_TTL_S", "300")))
+    # VETO DE SECA (proposta da frente C): se a umidade do solo estiver neste valor (%) ou abaixo, irriga pela regra de limiar
+    # MESMO que o modelo tenha dito "esperar" ou haja previsão de chuva. 0 = desligado (padrão). Sugestão: 14 (ponto de murcha = 11).
+    veto_seca_pct: float = field(default_factory=lambda: float(_env("NUVIA_VETO_SECA_PCT", "0")))
 
     def __post_init__(self) -> None:
         y = _yaml()

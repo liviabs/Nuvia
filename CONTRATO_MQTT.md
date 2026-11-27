@@ -27,13 +27,14 @@ Mesmo contrato para **dispositivo virtual**, **firmware no Wokwi** e **ESP32 rea
 | `ts` | ISO 8601 com fuso. Virtual: **tempo simulado**. ESP32: hora real (NTP) |
 | `solo_pct` | umidade **volumétrica %** (escala do simulador: 0,174 m³/m³ = 17,4). `null` se o sensor falhou |
 | `solo_raw` | opcional: leitura bruta do ADC (para recalibrar depois) |
-| `temp_c`, `umid_ar_pct` | DHT22 |
+| `temp_c`, `umid_ar_pct` | **DHT11** (kit): °C e %UR, passo de 1. Faixa 0–50 °C e 20–90 %UR, erro típico ±2 °C / ±5 %UR. Leitura falhou (NaN) → enviar `null`, **nunca 0**. Mínimo ~1 s entre leituras |
 | `bomba` | `true` se a bomba está ligada no momento da leitura |
 | `sensor_ok` | `false` se o firmware detectou falha (fora de faixa, travado, desconectado) |
 | `origem` | `virtual` \| `wokwi` \| `esp32` |
 
 Periodicidade: o backend decide **1 vez por hora** (o modelo foi treinado com passo horário). O dispositivo pode
 publicar com mais frequência (ex.: a cada 5–10 min): as leituras extras só alimentam histórico e painel.
+O modelo usa `temp_c` e `umid_ar_pct` como atributos (peso pequeno; o solo domina). Se vierem `null` ou absurdas (fora de -10..60 °C / 0..100 %UR), o backend reaproveita a última leitura válida de até 3 h (`NUVIA_AR_MAX_IDADE_H`); passando disso, a decisão cai na regra de limiar.
 Radiação e chuva **não** vêm do dispositivo: o backend busca no clima (CSV no virtual, API no hardware).
 
 ## `comando` (backend → dispositivo)

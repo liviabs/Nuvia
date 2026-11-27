@@ -12,6 +12,7 @@ Exemplos:
 from __future__ import annotations
 import argparse
 import json
+import sys
 import queue
 import time
 from datetime import datetime, timezone
@@ -23,6 +24,9 @@ import paho.mqtt.client as mqtt
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from app.sensor_ar import degradar_dht11  # noqa: E402
 
 
 def faixa(txt: str | None):
@@ -45,6 +49,9 @@ def main() -> None:
     ap.add_argument("--horas", type=int, default=2160)
     ap.add_argument("--inicio-hora", type=int, default=0, help="índice da hora inicial no CSV")
     ap.add_argument("--seg-por-hora", type=float, default=0.5, help="segundos reais por hora simulada")
+    ap.add_argument("--sensor-ar", choices=["dht11", "ideal"], default="dht11",
+                    help="dht11: aplica erro, passo de 1 e limites do DHT11 do kit; ideal: valores exatos do CSV")
+    ap.add_argument("--falha-ar", help="faixa de horas simuladas em que o DHT11 falha (envia null), ex.: 100:130")
     ap.add_argument("--espera-inicial", type=float, default=4.0,
                     help="segundos antes da 1ª leitura, para o backend já ter assinado os tópicos (0 desliga)")
     ap.add_argument("--espera-cmd", type=float, default=None, help="segundos esperando o comando após cada leitura")
@@ -102,7 +109,8 @@ def main() -> None:
     frac0 = a.umidade_inicial if a.umidade_inicial is not None else y["simulador"]["umidade_inicial_fracao_agua_disponivel"]
     dep = (1 - frac0) * taw
     ultima_irrig = -10**6
-    sf, off = faixa(a.falha_sensor), faixa(a.offline)
+    sf, off, far = faixa(a.falha_sensor), faixa(a.offline), faixa(a.falha_ar)
+    rng_ar = np.random.default_rng(0)
     print(f"[virtual] {len(df)} h simuladas, limiar local {limiar_pct:.1f}%, vazão {vazao} mm/min")
 
     time.sleep(a.espera_inicial)
@@ -120,9 +128,14 @@ def main() -> None:
                 irrig_mm, ultima_irrig = min(dep, minutos * vazao), i
                 print(f"[virtual] h{i} OFFLINE regra local: {minutos:.1f} min")
         else:
+            temp_ar, umid_ar = float(row["temp_c"]), float(row["umid_ar_pct"])
+            if a.sensor_ar == "dht11":
+                temp_ar, umid_ar = degradar_dht11(temp_ar, umid_ar, rng_ar)
+            if far and far[0] <= i < far[1]:
+                temp_ar = umid_ar = None  # leitura do DHT11 falhou (NaN): firmware envia null
             leitura = {"v": 1, "campo": a.campo, "ts": ts, "origem": "virtual",
                        "solo_pct": None if sensor_falhando else round(theta * 100, 3),
-                       "temp_c": float(row["temp_c"]), "umid_ar_pct": float(row["umid_ar_pct"]),
+                       "temp_c": temp_ar, "umid_ar_pct": umid_ar,
                        "bomba": False, "sensor_ok": not sensor_falhando}
             c.publish(t_leitura, json.dumps(leitura), qos=1)
             time.sleep(espera)
