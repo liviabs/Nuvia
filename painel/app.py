@@ -23,8 +23,12 @@ API = os.environ.get("NUVIA_API", "http://localhost:8000").rstrip("/")
 TOKEN = os.environ.get("NUVIA_API_TOKEN", "")
 CAMPO = os.environ.get("NUVIA_CAMPO", "campo01")
 RESULTADOS = Path(__file__).resolve().parents[1] / "validacao" / "resultados"
+ASSETS = Path(__file__).resolve().parent / "assets"
+LOGO = ASSETS / "logo_nuvia.png"
+FAVICON = ASSETS / "favicon_nuvia.png"
 
-st.set_page_config(page_title="Nuvia — Irrigação inteligente", page_icon="💧", layout="wide")
+st.set_page_config(page_title="Nuvia — Irrigação inteligente",
+                   page_icon=str(FAVICON) if FAVICON.exists() else "💧", layout="wide")
 
 ORIGEM_TXT = {"modelo_v2": "IA (modelo v2)", "modelo_reserva": "IA (modelo reserva, sem previsão)",
               "limiar": "Regra de limiar", "manual": "Manual", "emergencia": "Emergência", "cronograma": "Cronograma"}
@@ -250,7 +254,12 @@ def aba_validacao():
 
 
 # ------------------------------------------------------------------ página
-st.title("💧 Nuvia — irrigação inteligente")
+if LOGO.exists():
+    col_logo, col_titulo = st.columns([1, 9], vertical_alignment="center")
+    col_logo.image(str(LOGO), width=90)
+    col_titulo.title("Nuvia — irrigação inteligente")
+else:  # sem a logo, mantém o título antigo
+    st.title("💧 Nuvia — irrigação inteligente")
 st.caption(f"Campo **{CAMPO}** · feijão · solo franco-arenoso · API: {API}")
 painel_vivo()
 t = st.tabs(["Decisões e justificativas", "Irrigações", "Eventos", "Controles", "Validação (90 dias)"])
